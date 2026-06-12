@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahnputz-Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #e0f7fa, #f3e5f5, #fff9c4);
+    min-height: 100vh;
+    padding: 16px;
+    color: #333;
+  }
+
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .header h1 {
+    font-size: 2rem;
+    color: #7b1fa2;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+  }
+
+  .header .subtitle {
+    font-size: 1rem;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  /* Streak */
+  .streak-box {
+    background: linear-gradient(135deg, #ff6f00, #ff8f00);
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    color: white;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(255,111,0,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .streak-box .flame {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .streak-box .streak-number {
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .streak-box .streak-label {
+    font-size: 1rem;
+    opacity: 0.9;
+    margin-top: 4px;
+  }
+
+  /* XP Bar */
+  .xp-section {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  .xp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .level-badge {
+    background: linear-gradient(135deg, #7b1fa2, #ab47bc);
+    color: white;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .xp-text {
+    font-size: 0.85rem;
+    color: #888;
+  }
+
+  .level-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #7b1fa2;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .xp-bar-bg {
+    background: #e0e0e0;
+    border-radius: 12px;
+    height: 20px;
+    overflow: hidden;
+  }
+
+  .xp-bar-fill {
+    height: 100%;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #ab47bc, #7b1fa2);
+    transition: width 0.8s ease;
+    min-width: 0;
+  }
+
+  /* Buttons */
+  .buttons {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .brush-btn {
+    flex: 1;
+    padding: 24px 12px;
+    border: none;
+    border-radius: 20px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+
+  .brush-btn .btn-icon {
+    font-size: 2.5rem;
+  }
+
+  .brush-btn.morning {
+    background: linear-gradient(135deg, #ffb74d, #ffa726);
+    color: white;
+  }
+
+  .brush-btn.evening {
+    background: linear-gradient(135deg, #5c6bc0, #3f51b5);
+    color: white;
+  }
+
+  .brush-btn:hover:not(.done) {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+
+  .brush-btn:active:not(.done) {
+    transform: translateY(0);
+  }
+
+  .brush-btn.done {
+    opacity: 0.7;
+    cursor: default;
+    position: relative;
+  }
+
+  .brush-btn.done::after {
+    content: "Erledigt!";
+    position: absolute;
+    bottom: 8px;
+    font-size: 0.8rem;
+    background: rgba(255,255,255,0.3);
+    padding: 2px 10px;
+    border-radius: 10px;
+  }
+
+  /* Belohnungen */
+  .rewards {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  .rewards h2 {
+    font-size: 1.1rem;
+    color: #7b1fa2;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .reward-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    background: #f5f5f5;
+    transition: all 0.3s;
+  }
+
+  .reward-item.earned {
+    background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+  }
+
+  .reward-item.next {
+    background: linear-gradient(135deg, #fff8e1, #ffecb3);
+    border: 2px dashed #ffa000;
+  }
+
+  .reward-icon {
+    font-size: 1.8rem;
+    width: 40px;
+    text-align: center;
+  }
+
+  .reward-info {
+    flex: 1;
+  }
+
+  .reward-info .reward-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .reward-info .reward-desc {
+    font-size: 0.8rem;
+    color: #888;
+  }
+
+  .reward-check {
+    font-size: 1.3rem;
+  }
+
+  /* Kalender */
+  .calendar {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  .calendar h2 {
+    font-size: 1.1rem;
+    color: #7b1fa2;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .cal-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .cal-nav button {
+    background: #7b1fa2;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .cal-nav .cal-month {
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+
+  .cal-grid .day-header {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #999;
+    padding: 4px 0;
+  }
+
+  .cal-grid .day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .day.empty { background: transparent; }
+  .day.none { background: #f5f5f5; color: #ccc; }
+  .day.one { background: #fff9c4; color: #f9a825; }
+  .day.two { background: #c8e6c9; color: #2e7d32; }
+  .day.future { background: #f5f5f5; color: #ddd; }
+  .day.today { border: 2px solid #7b1fa2; }
+
+  /* Stats */
+  .stats {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  .stats h2 {
+    font-size: 1.1rem;
+    color: #7b1fa2;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .stat-card {
+    background: #f5f5f5;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-card .stat-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #7b1fa2;
+  }
+
+  .stat-card .stat-label {
+    font-size: 0.75rem;
+    color: #999;
+    margin-top: 2px;
+  }
+
+  /* Konfetti */
+  .confetti-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  .confetti {
+    position: absolute;
+    top: -10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    animation: confetti-fall 3s ease-out forwards;
+  }
+
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* XP Popup */
+  .xp-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: white;
+    border-radius: 24px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    z-index: 10000;
+    animation: popup-in 0.5s ease forwards;
+  }
+
+  @keyframes popup-in {
+    0% { transform: translate(-50%, -50%) scale(0); }
+    70% { transform: translate(-50%, -50%) scale(1.1); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .xp-popup .popup-icon { font-size: 3rem; }
+  .xp-popup .popup-text { font-size: 1.5rem; font-weight: 900; color: #7b1fa2; margin: 10px 0 4px; }
+  .xp-popup .popup-sub { font-size: 0.9rem; color: #888; }
+
+  /* Reward Popup */
+  .reward-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: linear-gradient(135deg, #fff9c4, #fff);
+    border-radius: 24px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+    z-index: 10001;
+    animation: popup-in 0.6s ease forwards;
+    border: 3px solid #ffd54f;
+    max-width: 90vw;
+  }
+
+  .reward-popup .popup-icon { font-size: 3.5rem; }
+  .reward-popup .popup-title { font-size: 1.4rem; font-weight: 900; color: #f57f17; margin: 10px 0; }
+  .reward-popup .popup-desc { font-size: 1rem; color: #555; margin-bottom: 14px; }
+  .reward-popup button {
+    background: linear-gradient(135deg, #ffa000, #ff8f00);
+    color: white;
+    border: none;
+    padding: 10px 30px;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Reset-Button */
+  .reset-section {
+    text-align: center;
+    margin-top: 10px;
+    margin-bottom: 30px;
+  }
+
+  .reset-btn {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .reset-btn:hover { color: #e53935; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>Zahnputz-Tracker</h1>
+    <div class="subtitle">Putz deine Zaehne und sammle XP!</div>
+  </div>
+
+  <!-- Streak -->
+  <div class="streak-box">
+    <span class="flame" id="streakFlame"></span>
+    <div class="streak-number" id="streakNumber">0</div>
+    <div class="streak-label">Tage hintereinander</div>
+  </div>
+
+  <!-- XP / Level -->
+  <div class="xp-section">
+    <div class="xp-header">
+      <span class="level-badge" id="levelBadge">Level 1</span>
+      <span class="xp-text" id="xpText">0 / 50 XP</span>
+    </div>
+    <div class="level-name" id="levelName">Zahnputz-Anfaenger</div>
+    <div class="xp-bar-bg">
+      <div class="xp-bar-fill" id="xpBarFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="buttons">
+    <button class="brush-btn morning" id="btnMorning" onclick="brushTeeth('morning')">
+      <span class="btn-icon">&#127773;</span>
+      Morgens putzen
+    </button>
+    <button class="brush-btn evening" id="btnEvening" onclick="brushTeeth('evening')">
+      <span class="btn-icon">&#127769;</span>
+      Abends putzen
+    </button>
+  </div>
+
+  <!-- Belohnungen -->
+  <div class="rewards">
+    <h2>Belohnungen</h2>
+    <div id="rewardsList"></div>
+  </div>
+
+  <!-- Kalender -->
+  <div class="calendar">
+    <h2>Kalender</h2>
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">&lt;</button>
+      <span class="cal-month" id="calMonth"></span>
+      <button onclick="changeMonth(1)">&gt;</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <h2>Statistiken</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">Gesamt XP</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statBest">0</div>
+        <div class="stat-label">Bester Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statDays">0</div>
+        <div class="stat-label">Tage geputzt</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statPerfect">0</div>
+        <div class="stat-label">Perfekte Tage (2x)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset -->
+  <div class="reset-section">
+    <button class="reset-btn" onclick="resetData()">Daten zuruecksetzen</button>
+  </div>
+</div>
+
+<script>
+// === DATA ===
+const STORAGE_KEY = 'zahnputzTracker';
+const XP_PER_BRUSH = 10;
+
+const LEVELS = [
+  { xp: 0, name: 'Zahnputz-Anfaenger' },
+  { xp: 50, name: 'Zahnputz-Lehrling' },
+  { xp: 120, name: 'Zahnputz-Profi' },
+  { xp: 250, name: 'Zahnputz-Heldin' },
+  { xp: 450, name: 'Zahnputz-Meisterin' },
+  { xp: 700, name: 'Zahnputz-Superstar' },
+  { xp: 1000, name: 'Zahnputz-Legende' },
+  { xp: 1500, name: 'Zahnputz-Koenigin' },
+];
+
+const REWARDS = [
+  { streak: 3, icon: '\u2B50', title: '3-Tage-Streak!', desc: 'Du hast 3 Tage hintereinander geputzt!' },
+  { streak: 7, icon: '\uD83C\uDF1F', title: '1-Wochen-Streak!', desc: 'Eine ganze Woche! Super!' },
+  { streak: 14, icon: '\uD83C\uDFC6', title: '2-Wochen-Streak!', desc: '14 Tage am Stueck - unglaublich!' },
+  { streak: 30, icon: '\uD83D\uDC51', title: '1-Monats-Streak!', desc: 'Einen ganzen Monat! Du bist ein Zahnputz-Champion!' },
+];
+
+const MONTH_NAMES = ['Januar','Februar','Maerz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const DAY_NAMES = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+
+let data = loadData();
+let calYear, calMonth;
+
+function getToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) return JSON.parse(saved);
+  return { days: {}, totalXP: 0, bestStreak: 0, rewardsShown: [] };
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// === STREAK CALCULATION ===
+function calcStreak() {
+  const today = new Date();
+  let streak = 0;
+  let d = new Date(today);
+
+  // Check if today has any brushing
+  const todayKey = dateToKey(d);
+  const todayData = data.days[todayKey];
+  const todayBrushed = todayData && (todayData.morning || todayData.evening);
+
+  if (todayBrushed) {
+    streak = 1;
+    d.setDate(d.getDate() - 1);
+  } else {
+    // Check yesterday - maybe today isn't done yet
+    d.setDate(d.getDate() - 1);
+  }
+
+  while (true) {
+    const key = dateToKey(d);
+    const dayData = data.days[key];
+    if (dayData && (dayData.morning || dayData.evening)) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  return streak;
+}
+
+function dateToKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// === LEVEL CALCULATION ===
+function getLevel(xp) {
+  let level = 1;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (xp >= LEVELS[i].xp) {
+      level = i + 1;
+      break;
+    }
+  }
+  return level;
+}
+
+function getLevelInfo(level) {
+  const idx = level - 1;
+  const current = LEVELS[idx] || LEVELS[LEVELS.length - 1];
+  const next = LEVELS[idx + 1] || null;
+  return { current, next };
+}
+
+// === BRUSH TEETH ===
+function brushTeeth(time) {
+  const today = getToday();
+  if (!data.days[today]) data.days[today] = { morning: false, evening: false };
+  if (data.days[today][time]) return; // Already done
+
+  data.days[today][time] = true;
+
+  // Calculate XP
+  const streak = calcStreak();
+  const streakBonus = Math.min(Math.floor(streak / 3) * 2, 20);
+  const xpGain = XP_PER_BRUSH + streakBonus;
+  data.totalXP += xpGain;
+
+  // Update best streak
+  if (streak > data.bestStreak) data.bestStreak = streak;
+
+  saveData();
+  showXPPopup(xpGain, streakBonus);
+
+  // Check rewards after a short delay
+  setTimeout(() => {
+    checkRewards(streak);
+  }, 1800);
+
+  renderAll();
+}
+
+// === POPUPS ===
+function showXPPopup(xp, bonus) {
+  const popup = document.createElement('div');
+  popup.className = 'xp-popup';
+  popup.innerHTML = `
+    <div class="popup-icon">\u2728</div>
+    <div class="popup-text">+${xp} XP</div>
+    <div class="popup-sub">${bonus > 0 ? '(+' + bonus + ' Streak-Bonus!)' : 'Toll gemacht!'}</div>
+  `;
+  document.body.appendChild(popup);
+  setTimeout(() => popup.remove(), 1600);
+}
+
+function checkRewards(streak) {
+  for (const reward of REWARDS) {
+    if (streak >= reward.streak && !data.rewardsShown.includes(reward.streak)) {
+      data.rewardsShown.push(reward.streak);
+      saveData();
+      showRewardPopup(reward);
+      launchConfetti();
+      return;
+    }
+  }
+}
+
+function showRewardPopup(reward) {
+  const popup = document.createElement('div');
+  popup.className = 'reward-popup';
+  popup.innerHTML = `
+    <div class="popup-icon">${reward.icon}</div>
+    <div class="popup-title">${reward.title}</div>
+    <div class="popup-desc">${reward.desc}</div>
+    <button onclick="this.parentElement.remove()">Super!</button>
+  `;
+  document.body.appendChild(popup);
+}
+
+function launchConfetti() {
+  const container = document.createElement('div');
+  container.className = 'confetti-container';
+  document.body.appendChild(container);
+
+  const colors = ['#ff6f00','#7b1fa2','#2e7d32','#e53935','#ffd54f','#42a5f5','#ff4081'];
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDelay = Math.random() * 1.5 + 's';
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    c.style.width = (6 + Math.random() * 8) + 'px';
+    c.style.height = (6 + Math.random() * 8) + 'px';
+    container.appendChild(c);
+  }
+  setTimeout(() => container.remove(), 4000);
+}
+
+// === RENDER ===
+function renderAll() {
+  renderStreak();
+  renderXP();
+  renderButtons();
+  renderRewards();
+  renderCalendar();
+  renderStats();
+}
+
+function renderStreak() {
+  const streak = calcStreak();
+  document.getElementById('streakNumber').textContent = streak;
+  const flames = streak === 0 ? '\uD83E\uDD37' : streak < 3 ? '\uD83D\uDD25' : streak < 7 ? '\uD83D\uDD25\uD83D\uDD25' : '\uD83D\uDD25\uD83D\uDD25\uD83D\uDD25';
+  document.getElementById('streakFlame').textContent = flames;
+}
+
+function renderXP() {
+  const xp = data.totalXP;
+  const level = getLevel(xp);
+  const info = getLevelInfo(level);
+
+  document.getElementById('levelBadge').textContent = 'Level ' + level;
+  document.getElementById('levelName').textContent = info.current.name;
+
+  if (info.next) {
+    const currentLevelXP = xp - info.current.xp;
+    const needed = info.next.xp - info.current.xp;
+    const pct = Math.min((currentLevelXP / needed) * 100, 100);
+    document.getElementById('xpText').textContent = `${xp} / ${info.next.xp} XP`;
+    document.getElementById('xpBarFill').style.width = pct + '%';
+  } else {
+    document.getElementById('xpText').textContent = xp + ' XP (MAX)';
+    document.getElementById('xpBarFill').style.width = '100%';
+  }
+}
+
+function renderButtons() {
+  const today = getToday();
+  const dayData = data.days[today] || { morning: false, evening: false };
+
+  const btnM = document.getElementById('btnMorning');
+  const btnE = document.getElementById('btnEvening');
+
+  if (dayData.morning) {
+    btnM.classList.add('done');
+  } else {
+    btnM.classList.remove('done');
+  }
+
+  if (dayData.evening) {
+    btnE.classList.add('done');
+  } else {
+    btnE.classList.remove('done');
+  }
+}
+
+function renderRewards() {
+  const streak = calcStreak();
+  let html = '';
+  let foundNext = false;
+
+  for (const r of REWARDS) {
+    const earned = data.rewardsShown.includes(r.streak);
+    let cls = '';
+    if (earned) {
+      cls = 'earned';
+    } else if (!foundNext) {
+      cls = 'next';
+      foundNext = true;
+    }
+
+    html += `
+      <div class="reward-item ${cls}">
+        <div class="reward-icon">${r.icon}</div>
+        <div class="reward-info">
+          <div class="reward-title">${r.title}</div>
+          <div class="reward-desc">${earned ? r.desc : r.streak + ' Tage Streak noetig'}</div>
+        </div>
+        <div class="reward-check">${earned ? '\u2705' : '\uD83D\uDD12'}</div>
+      </div>
+    `;
+  }
+
+  document.getElementById('rewardsList').innerHTML = html;
+}
+
+function renderCalendar() {
+  const now = new Date();
+  if (calYear === undefined) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
+
+  document.getElementById('calMonth').textContent = MONTH_NAMES[calMonth] + ' ' + calYear;
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const lastDay = new Date(calYear, calMonth + 1, 0);
+  let startDow = firstDay.getDay(); // 0=Sun
+  startDow = startDow === 0 ? 6 : startDow - 1; // Convert to Mon=0
+
+  let html = '';
+  for (const d of DAY_NAMES) {
+    html += `<div class="day-header">${d}</div>`;
+  }
+
+  for (let i = 0; i < startDow; i++) {
+    html += '<div class="day empty"></div>';
+  }
+
+  const todayKey = getToday();
+
+  for (let d = 1; d <= lastDay.getDate(); d++) {
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayData = data.days[key];
+    const isToday = key === todayKey;
+    const isFuture = new Date(calYear, calMonth, d) > now;
+
+    let cls = 'day';
+    if (isFuture) {
+      cls += ' future';
+    } else if (dayData) {
+      const count = (dayData.morning ? 1 : 0) + (dayData.evening ? 1 : 0);
+      cls += count === 2 ? ' two' : ' one';
+    } else if (!isFuture) {
+      // Only mark as "none" if the day has passed
+      const dayDate = new Date(calYear, calMonth, d);
+      const todayDate = new Date();
+      todayDate.setHours(0,0,0,0);
+      if (dayDate < todayDate) {
+        cls += ' none';
+      } else {
+        cls += ' future';
+      }
+    }
+    if (isToday) cls += ' today';
+
+    html += `<div class="${cls}">${d}</div>`;
+  }
+
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function renderStats() {
+  document.getElementById('statTotal').textContent = data.totalXP;
+  document.getElementById('statBest').textContent = data.bestStreak;
+
+  let daysCount = 0;
+  let perfectCount = 0;
+  for (const key in data.days) {
+    const d = data.days[key];
+    if (d.morning || d.evening) daysCount++;
+    if (d.morning && d.evening) perfectCount++;
+  }
+
+  document.getElementById('statDays').textContent = daysCount;
+  document.getElementById('statPerfect').textContent = perfectCount;
+}
+
+// === RESET ===
+function resetData() {
+  if (confirm('Wirklich alle Daten loeschen? Das kann nicht rueckgaengig gemacht werden!')) {
+    localStorage.removeItem(STORAGE_KEY);
+    data = { days: {}, totalXP: 0, bestStreak: 0, rewardsShown: [] };
+    renderAll();
+  }
+}
+
+// === INIT ===
+renderAll();
+</script>
+
+</body>
+</html>
